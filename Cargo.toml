@@ -1,0 +1,22 @@
+[package]
+name = "burn-rmsnorm"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0"
+description = "RMS normalization layer for Burn — root mean square layer norm"
+keywords = ["burn", "rmsnorm", "normalization", "transformer"]
+repository = "https://github.com/sehaxe/burn-rmsnorm"
+homepage = "https://github.com/sehaxe/burn-rmsnorm"
+readme = "README.md"
+
+[features]
+default = ["std"]
+std = ["burn/std", "burn-tensor/std"]
+
+[dependencies]
+burn = { version = "0.21", default-features = false }
+burn-tensor = "0.21"
+
+[dev-dependencies]
+burn-ndarray = { version = "0.21", features = ["blas-openblas"] }
+burn = { version = "0.21", features = ["ndarray"] }
