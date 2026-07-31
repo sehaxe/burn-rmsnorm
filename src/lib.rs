@@ -1,4 +1,4 @@
-//! # burn-rmsnorm — RMS Normalization for Burn
+//! # burn-rmsnorm - RMS Normalization for Burn
 //!
 //! | Reference | What |
 //! |-----------|------|
@@ -27,11 +27,12 @@ impl<B: Backend> RMSNorm<B> {
 
     pub fn forward(&self, x: Tensor<B, 3>) -> Tensor<B, 3> {
         let [_, _, d] = x.dims();
+        // eps inside the sqrt (LLaMA/HF convention): x / sqrt(mean(x^2) + eps)
         let rms = x
             .clone()
             .powf_scalar(2.0)
             .mean_dim(2)
-            .clamp_min(self.eps)
+            .add_scalar(self.eps)
             .sqrt();
         (x / rms) * self.weight.val().reshape([1, 1, d])
     }
@@ -70,5 +71,20 @@ mod tests {
         for &v in &vals {
             assert!((v - 1.0).abs() < 0.01, "RMS should be ~1, got {v}");
         }
+    }
+
+    #[test]
+    fn zero_input_no_nan() {
+        // eps is inside the sqrt: sqrt(0 + eps) != 0, so zeros never divide by 0.
+        let norm = RMSNorm::new(16, 1e-5, &dev());
+        let x = Tensor::<B, 3>::zeros([1, 4, 16], &dev());
+        let y = norm.forward(x);
+        let vals: Vec<f32> = y
+            .into_data()
+            .bytes
+            .chunks_exact(4)
+            .map(|b| f32::from_le_bytes(b.try_into().unwrap()))
+            .collect();
+        assert!(vals.iter().all(|v| v.is_finite() && v.abs() < 1.0));
     }
 }
